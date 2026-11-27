@@ -1,0 +1,51 @@
+
+[
+  {
+    "id": "orion",
+    "name": "Orion",
+    "abbreviation": "Ori",
+    "starIds": ["hyg_27919", "hyg_25273", "hyg_26142", "hyg_25865", "hyg_26246", "hyg_26662", "hyg_27298", "hyg_24378"],
+    "connections": [
+      ["hyg_27919", "hyg_25273"],
+      ["hyg_27919", "hyg_26662"],
+      ["hyg_25273", "hyg_25865"],
+      ["hyg_26142", "hyg_27919"],
+      ["hyg_26142", "hyg_25273"],
+      ["hyg_25865", "hyg_26246"],
+      ["hyg_26246", "hyg_26662"],
+      ["hyg_25865", "hyg_24378"],
+      ["hyg_26662", "hyg_27298"],
+      ["hyg_27298", "hyg_24378"]
+    ],
+    "boundarySource": "IAU"
+  },
+  {
+    "id": "cassiopeia",
+    "name": "Cassiopeia",
+    "abbreviation": "Cas",
+    "starIds": ["hyg_744", "hyg_3172", "hyg_4417", "hyg_6672", "hyg_8867"],
+    "connections": [
+      ["hyg_744", "hyg_3172"],
+      ["hyg_3172", "hyg_4417"],
+      ["hyg_4417", "hyg_6672"],
+      ["hyg_6672", "hyg_8867"]
+    ],
+    "boundarySource": "IAU"
+  },
+  {
+    "id": "ursa_major",
+    "name": "Ursa Major",
+    "abbreviation": "UMa",
+    "starIds": ["hyg_53905", "hyg_53754", "hyg_57828", "hyg_59592", "hyg_62757", "hyg_65173", "hyg_67088"],
+    "connections": [
+      ["hyg_53905", "hyg_53754"],
+      ["hyg_53754", "hyg_57828"],
+      ["hyg_57828", "hyg_59592"],
+      ["hyg_59592", "hyg_53905"],
+      ["hyg_59592", "hyg_62757"],
+      ["hyg_62757", "hyg_65173"],
+      ["hyg_65173", "hyg_67088"]
+    ],
+    "boundarySource": "IAU"
+  }
+]

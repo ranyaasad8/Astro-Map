@@ -81,8 +81,10 @@ const MERIDIAN_DIRECTIONS = [
 ]
 
 interface RenderedStar {
+  id: string
   direction: Vector3
   graphic: Graphics
+  radius: number
 }
 
 function starAppearance(magnitude: number, absoluteMagnitude: number | null | undefined) {
@@ -150,6 +152,7 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
   const showEquatorRef = useRef(configuredSettings.equator)
   const showEclipticRef = useRef(configuredSettings.ecliptic)
   const showMeridianRef = useRef(configuredSettings.meridian)
+  const selectedStarIdRef = useRef<string | null>(null)
   const [selectedStar, setSelectedStar] = useState<string | null>(null)
   const [showConstellationLines, setShowConstellationLines] = useState(configuredSettings.constellationLines)
   const [showConstellationNames, setShowConstellationNames] = useState(configuredSettings.constellationNames)
@@ -239,6 +242,7 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
       const meridian = new Graphics()
       const constellationLayer = new Graphics()
       const constellationHighlightLayer = new Graphics()
+      const selectedStarHighlight = new Graphics()
       const constellationLabelLayer = new Container()
       const northPole = new Graphics().circle(0, 0, 5).fill(0x08306b)
       const southPole = new Graphics().circle(0, 0, 5).fill(0xb22222)
@@ -287,16 +291,18 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
         graphic.cursor = 'pointer'
         graphic.on('pointertap', () => {
           if (!suppressTap) {
+            selectedStarIdRef.current = star.id
             setSelectedStar(star.name ?? star.designation ?? star.id)
             onStarSelected?.(star)
+            redrawRef.current?.()
           }
         })
         sky.addChild(graphic)
-        return { direction: raDecToVector(star.ra, star.dec), graphic }
+        return { id: star.id, direction: raDecToVector(star.ra, star.dec), graphic, radius }
       })
       const focusStar = (stars as Star[]).find((star) => star.id === focusStarId)
       if (focusStar) cameraOrientation = quaternionFromUnitVectors(raDecToVector(focusStar.ra, focusStar.dec), { x: 0, y: 0, z: -1 })
-      sky.addChild(constellationLabelLayer, northPoleLabel, southPoleLabel)
+      sky.addChild(selectedStarHighlight, constellationLabelLayer, northPoleLabel, southPoleLabel)
 
       const redraw = () => {
         const width = instance.screen.width
@@ -350,6 +356,14 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
             const depthScale = Math.max(0.72, Math.min(1.1, projection.scale / (Math.min(width, height) / 2)))
             rendered.graphic.scale.set(depthScale)
           }
+        }
+
+        selectedStarHighlight.clear()
+        const selectedStarGraphic = renderedStars.find(({ id }) => id === selectedStarIdRef.current)
+        if (selectedStarGraphic?.graphic.visible) {
+          const selectionRadius = selectedStarGraphic.radius * selectedStarGraphic.graphic.scale.x + 5
+          selectedStarHighlight.circle(selectedStarGraphic.graphic.x, selectedStarGraphic.graphic.y, selectionRadius)
+            .stroke({ color: 0xfda4af, alpha: 0.95, width: 2 })
         }
 
         for (const { direction, label } of constellationLabels) {
@@ -556,7 +570,7 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
       <span aria-hidden="true" className="DMSans-font pointer-events-none absolute left-2 top-2 z-10 rounded-r-md bg-black/45 px-2 py-1 text-[12px] tracking-wide text-white/75">
         {fieldOfViewLabel}° FOV
       </span>
-      {showControls && <div className="absolute bottom-2 right-2 flex flex-col gap-1 sm:bottom-5 sm:right-5 sm:gap-2">
+      {showControls && <div className="absolute bottom-2 right-2 z-20 flex flex-col gap-1 sm:bottom-5 sm:right-5 sm:gap-2">
         <button type="button" aria-label="Open map settings" onClick={openSettings} className="app-button grid size-11 place-items-center bg-black/30 text-white/80 backdrop-blur-sm sm:size-13">
           <Settings size={28} strokeWidth={1.6} />
         </button>
@@ -567,7 +581,7 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
       {showControls && <section
         aria-label="Map settings"
         aria-hidden={!settingsOpen}
-        className={`map-settings absolute right-0 top-3 z-20 w-[min(360px,94vw)] rounded-l-[2rem] bg-zinc-800/95 px-6 py-6 text-white shadow-2xl transition-transform duration-300 ease-out will-change-transform sm:top-20 sm:w-[min(390px,92vw)] sm:px-10 sm:py-9 ${settingsOpen ? 'translate-x-0' : 'pointer-events-none translate-x-full'}`}
+        className={`map-settings absolute right-0 top-3 z-20 w-[min(360px,94vw)] rounded-l-[2rem] bg-zinc-800/95 px-6 py-6 text-white shadow-2xl transition-transform duration-300 ease-out will-change-transform sm:top-20 sm:w-[min(390px,92vw)] sm:px-10 sm:py-9 ${compact ? 'max-h-[calc(100%-1.5rem)] overflow-y-auto md:max-h-none md:overflow-visible' : ''} ${settingsOpen ? 'translate-x-0' : 'pointer-events-none translate-x-full'}`}
       >
           <h2 className="mb-5 text-center text-xl font-bold settings-text sm:mb-8 sm:text-2xl">Map Settings</h2>
           <div className="space-y-4 text-base settings-text sm:space-y-5 sm:text-lg">

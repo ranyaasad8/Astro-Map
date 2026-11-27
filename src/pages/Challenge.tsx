@@ -168,6 +168,7 @@ function Challenge({ onExit }: { onExit: () => void }) {
             <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-1/2 z-10 h-10 w-1 -translate-x-1/2 bg-red-500" />
             <span aria-hidden="true" className="pointer-events-none absolute left-0 top-1/2 z-10 h-1 w-10 -translate-y-1/2 bg-red-500" />
             <span aria-hidden="true" className="pointer-events-none absolute right-0 top-1/2 z-10 h-1 w-10 -translate-y-1/2 bg-red-500" />
+            <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-10 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]" />
           </div>
         
         </section>

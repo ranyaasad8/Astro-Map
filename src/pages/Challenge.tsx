@@ -33,6 +33,7 @@ function Challenge({ onExit }: { onExit: () => void }) {
   const [confirmExit, setConfirmExit] = useState(false)
   const [isExitPanelClosing, setIsExitPanelClosing] = useState(false)
   const [mapSettings, setMapSettings] = useState(defaultMapSettings)
+  const [soundEffectsEnabled, setSoundEffectsEnabled] = useState(true)
   const correctAudioRef = useRef<HTMLAudioElement | null>(null)
   const incorrectAudioRef = useRef<HTMLAudioElement | null>(null)
   const question = questions[index]
@@ -67,7 +68,7 @@ function Challenge({ onExit }: { onExit: () => void }) {
     const isCorrect = selectedAnswer === question.targetId || selectedAnswer === question.targetLabel
     setCorrect(isCorrect)
     const feedbackAudio = isCorrect ? correctAudioRef.current : incorrectAudioRef.current
-    if (feedbackAudio) {
+    if (soundEffectsEnabled && feedbackAudio) {
       feedbackAudio.currentTime = 0
       void feedbackAudio.play().catch(() => undefined)
     }
@@ -100,7 +101,7 @@ function Challenge({ onExit }: { onExit: () => void }) {
   if (completed) {
     return (
       <div className="min-h-screen bg-[#202020] text-white DMSans-font">
-        <Navbar challengeMode />
+        <Navbar challengeMode soundEffectsEnabled={soundEffectsEnabled} onToggleSoundEffects={() => setSoundEffectsEnabled((enabled) => !enabled)} />
         <main className="grid min-h-[calc(100vh-76px)] place-items-center px-6 text-center">
           <div>
             <div className="mx-auto grid size-56 place-items-center rounded-full" style={{ background: `conic-gradient(#5eead4 ${score * 36}deg, #3a3a3a 0)` }}>
@@ -116,7 +117,7 @@ function Challenge({ onExit }: { onExit: () => void }) {
 
   return (
     <div className="min-h-screen bg-[#202020] text-white">
-      <Navbar challengeMode />
+      <Navbar challengeMode soundEffectsEnabled={soundEffectsEnabled} onToggleSoundEffects={() => setSoundEffectsEnabled((enabled) => !enabled)} />
       <main className="grid h-[calc(100vh-76px)] grid-cols-[minmax(280px,29%)_1fr] overflow-hidden">
         <aside className="relative flex min-h-0 flex-col overflow-hidden bg-[#202020] px-9 py-7">
           <button type="button" aria-label="Exit challenge" onClick={() => { setIsExitPanelClosing(false); setConfirmExit(true) }} className="app-button ml-auto grid size-13 place-items-center bg-white/15 text-white DMSans-font rounded-2xl"><X size={32} /></button>

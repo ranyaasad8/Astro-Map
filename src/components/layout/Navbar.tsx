@@ -1,13 +1,16 @@
 
 import astroMapLogo from '../../assets/astro-map-logo.png'
+import { Volume2, VolumeX } from 'lucide-react'
 import { getLearningProgress } from '../../lib/learning'
 
 interface NavbarProps {
   onBeginChallenge?: () => void
   challengeMode?: boolean
+  soundEffectsEnabled?: boolean
+  onToggleSoundEffects?: () => void
 }
 
-function Navbar({ onBeginChallenge, challengeMode = false }: NavbarProps) {
+function Navbar({ onBeginChallenge, challengeMode = false, soundEffectsEnabled = true, onToggleSoundEffects }: NavbarProps) {
   const progress = !challengeMode ? getLearningProgress() : null
 
   return (
@@ -22,6 +25,17 @@ function Navbar({ onBeginChallenge, challengeMode = false }: NavbarProps) {
             Begin Challenge
           </button>
         </div>
+      )}
+      {challengeMode && onToggleSoundEffects && (
+        <button
+          type="button"
+          onClick={onToggleSoundEffects}
+          aria-label={soundEffectsEnabled ? 'Disable sound effects' : 'Enable sound effects'}
+          title={soundEffectsEnabled ? 'Disable sound effects' : 'Enable sound effects'}
+          className="app-button ml-auto grid size-11 place-items-center rounded-xl bg-white/10 text-white"
+        >
+          {soundEffectsEnabled ? <Volume2 size={22} /> : <VolumeX size={22} />}
+        </button>
       )}
     </nav>
   )

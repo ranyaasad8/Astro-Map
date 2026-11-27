@@ -109,6 +109,7 @@ interface StarMapProps {
   initialSettings?: MapSettings
   onSettingsChange?: (settings: MapSettings) => void
   onStarSelected?: (star: Star) => void
+  heightClassName?: string
 }
 
 export interface MapSettings {
@@ -127,7 +128,7 @@ const DEFAULT_MAP_SETTINGS: MapSettings = {
   meridian: true,
 }
 
-function StarMap({ compact = false, showControls = !compact, highlightStarId, highlightConstellationId, focusStarId, initialSettings, onSettingsChange, onStarSelected }: StarMapProps) {
+function StarMap({ compact = false, showControls = !compact, highlightStarId, highlightConstellationId, focusStarId, initialSettings, onSettingsChange, onStarSelected, heightClassName }: StarMapProps) {
   const configuredSettings = initialSettings ?? DEFAULT_MAP_SETTINGS
   const containerRef = useRef<HTMLDivElement>(null)
   const redrawRef = useRef<(() => void) | null>(null)
@@ -550,33 +551,33 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
   }, [])
 
   return (
-    <div className={`relative overflow-hidden rounded-xl ${compact ? 'h-full' : 'h-[calc(100vh-124px)]'}`}>
+    <div className={`relative overflow-hidden rounded-xl ${compact ? 'h-full' : heightClassName ?? 'h-[calc(100vh-124px)]'}`}>
       <div ref={containerRef} className="h-full w-full overflow-hidden rounded-xl" />
       <span aria-hidden="true" className="DMSans-font pointer-events-none absolute left-2 top-2 z-10 rounded-r-md bg-black/45 px-2 py-1 text-[12px] tracking-wide text-white/75">
         {fieldOfViewLabel}° FOV
       </span>
-      {showControls && <div className="absolute bottom-5 right-5 flex flex-col gap-2">
-        <button type="button" aria-label="Open map settings" onClick={openSettings} className="app-button grid size-13 place-items-center bg-black/30 text-white/80 backdrop-blur-sm">
+      {showControls && <div className="absolute bottom-2 right-2 flex flex-col gap-1 sm:bottom-5 sm:right-5 sm:gap-2">
+        <button type="button" aria-label="Open map settings" onClick={openSettings} className="app-button grid size-11 place-items-center bg-black/30 text-white/80 backdrop-blur-sm sm:size-13">
           <Settings size={28} strokeWidth={1.6} />
         </button>
-        <button type="button" aria-label="Rotate field of view" onClick={() => rotateViewRef.current?.()} className="app-button grid size-13 place-items-center bg-black/30 text-white/80 backdrop-blur-sm"><Rotate3D size={29} strokeWidth={1.6} /></button>
-        <button type="button" aria-label="Zoom in" onClick={() => zoomInRef.current?.()} className="app-button grid size-13 place-items-center bg-black/30 text-white/80 backdrop-blur-sm"><Plus size={30} strokeWidth={1.6} /></button>
-        <button type="button" aria-label="Zoom out" onClick={() => zoomOutRef.current?.()} className="app-button grid size-13 place-items-center bg-black/30 text-white/80 backdrop-blur-sm"><Minus size={30} strokeWidth={1.6} /></button>
+        <button type="button" aria-label="Rotate field of view" onClick={() => rotateViewRef.current?.()} className="app-button grid size-11 place-items-center bg-black/30 text-white/80 backdrop-blur-sm sm:size-13"><Rotate3D size={29} strokeWidth={1.6} /></button>
+        <button type="button" aria-label="Zoom in" onClick={() => zoomInRef.current?.()} className="app-button grid size-11 place-items-center bg-black/30 text-white/80 backdrop-blur-sm sm:size-13"><Plus size={30} strokeWidth={1.6} /></button>
+        <button type="button" aria-label="Zoom out" onClick={() => zoomOutRef.current?.()} className="app-button grid size-11 place-items-center bg-black/30 text-white/80 backdrop-blur-sm sm:size-13"><Minus size={30} strokeWidth={1.6} /></button>
       </div>}
       {showControls && <section
         aria-label="Map settings"
         aria-hidden={!settingsOpen}
-        className={`map-settings absolute right-0 top-20 z-20 w-[min(390px,92vw)] rounded-l-[2rem] bg-zinc-800/95 px-10 py-9 text-white shadow-2xl transition-transform duration-300 ease-out will-change-transform ${settingsOpen ? 'translate-x-0' : 'pointer-events-none translate-x-full'}`}
+        className={`map-settings absolute right-0 top-3 z-20 w-[min(360px,94vw)] rounded-l-[2rem] bg-zinc-800/95 px-6 py-6 text-white shadow-2xl transition-transform duration-300 ease-out will-change-transform sm:top-20 sm:w-[min(390px,92vw)] sm:px-10 sm:py-9 ${settingsOpen ? 'translate-x-0' : 'pointer-events-none translate-x-full'}`}
       >
-          <h2 className="mb-8 text-center text-2xl font-bold settings-text">Map Settings</h2>
-          <div className="space-y-5 settings-text">
+          <h2 className="mb-5 text-center text-xl font-bold settings-text sm:mb-8 sm:text-2xl">Map Settings</h2>
+          <div className="space-y-4 text-base settings-text sm:space-y-5 sm:text-lg">
             <SettingToggle  label="Constellation Lines" checked={showConstellationLines} onToggle={toggleConstellationLines} />
             <SettingToggle label="Constellation Names" checked={showConstellationNames} onToggle={toggleConstellationNames} />
             <SettingToggle label="Show Equator" checked={showEquator} onToggle={toggleEquator} />
             <SettingToggle label="Show Ecliptic" checked={showEcliptic} onToggle={toggleEcliptic} />
             <SettingToggle label="Show Meridian" checked={showMeridian} onToggle={toggleMeridian} />
           </div>
-          <button type="button" onClick={closeSettings} className="settings-button mx-auto mt-9 block rounded-xl bg-yellow-200 px-5 py-2 text-lg text-black">CLOSE</button>
+          <button type="button" onClick={closeSettings} className="settings-button mx-auto mt-6 block rounded-xl bg-yellow-200 px-5 py-2 text-base text-black sm:mt-9 sm:text-lg">CLOSE</button>
       </section>}
       {!compact && selectedStar && (
         <p className="absolute right-3 top-3 rounded bg-transparent /70 px-3 py-2 text-sm text-white font-semibold border-amber-400 ">

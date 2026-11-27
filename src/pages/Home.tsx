@@ -8,12 +8,8 @@ function Home({ onBeginChallenge }: { onBeginChallenge: () => void }) {
 
       <Navbar onBeginChallenge={onBeginChallenge} />
 
-      <main className="p-6">
-
-        
-
-        <StarMap />
-
+      <main className="h-[calc(100dvh-120px)] p-3 sm:h-[calc(100vh-76px)] sm:p-6">
+        <StarMap heightClassName="h-full" />
       </main>
 
     </div>

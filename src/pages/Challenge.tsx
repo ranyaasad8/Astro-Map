@@ -102,13 +102,13 @@ function Challenge({ onExit }: { onExit: () => void }) {
     return (
       <div className="min-h-screen bg-[#202020] text-white DMSans-font">
         <Navbar challengeMode soundEffectsEnabled={soundEffectsEnabled} onToggleSoundEffects={() => setSoundEffectsEnabled((enabled) => !enabled)} />
-        <main className="grid min-h-[calc(100vh-76px)] place-items-center px-6 text-center">
+        <main className="grid min-h-[calc(100dvh-60px)] place-items-center px-4 text-center sm:min-h-[calc(100vh-76px)] sm:px-6">
           <div>
-            <div className="mx-auto grid size-56 place-items-center rounded-full" style={{ background: `conic-gradient(#5eead4 ${score * 36}deg, #3a3a3a 0)` }}>
-              <div className="grid size-44 place-items-center rounded-full bg-[#202020] text-4xl font-bold">{score}/10</div>
+            <div className="mx-auto grid size-44 place-items-center rounded-full sm:size-56" style={{ background: `conic-gradient(#5eead4 ${score * 36}deg, #3a3a3a 0)` }}>
+              <div className="grid size-34 place-items-center rounded-full bg-[#202020] text-3xl font-bold sm:size-44 sm:text-4xl">{score}/10</div>
             </div>
-            <h1 className="mt-8 text-3xl font-bold DMSans-font ">Lesson complete</h1>
-            <button type="button" onClick={onExit} className="app-button mt-8 rounded-full bg-yellow-200 px-8 py-3 text-xl text-black">BACK TO HOME</button>
+            <h1 className="mt-6 text-2xl font-bold DMSans-font sm:mt-8 sm:text-3xl">Lesson complete</h1>
+            <button type="button" onClick={onExit} className="app-button mt-6 rounded-full bg-yellow-200 px-8 py-3 text-lg text-black sm:mt-8 sm:text-xl">BACK TO HOME</button>
           </div>
         </main>
       </div>
@@ -118,39 +118,39 @@ function Challenge({ onExit }: { onExit: () => void }) {
   return (
     <div className="min-h-screen bg-[#202020] text-white">
       <Navbar challengeMode soundEffectsEnabled={soundEffectsEnabled} onToggleSoundEffects={() => setSoundEffectsEnabled((enabled) => !enabled)} />
-      <main className="grid h-[calc(100vh-76px)] grid-cols-[minmax(280px,29%)_1fr] overflow-hidden">
-        <aside className="relative flex min-h-0 flex-col overflow-hidden bg-[#202020] px-9 py-7">
-          <button type="button" aria-label="Exit challenge" onClick={() => { setIsExitPanelClosing(false); setConfirmExit(true) }} className="app-button ml-auto grid size-13 place-items-center bg-white/15 text-white DMSans-font rounded-2xl"><X size={32} /></button>
-          <div className="DMSans-font mt-10 rounded-[1.5rem] bg-black/25 px-6 py-12 text-center text-2xl leading-relaxed">
+      <main className="grid h-[calc(100dvh-60px)] grid-cols-1 grid-rows-[minmax(0,54%)_minmax(0,46%)] overflow-hidden md:h-[calc(100vh-76px)] md:grid-cols-[minmax(280px,29%)_1fr] md:grid-rows-1">
+        <aside className="relative order-2 flex min-h-0 flex-col overflow-hidden bg-[#202020] px-4 py-3 md:order-1 md:px-9 md:py-7">
+          <button type="button" aria-label="Exit challenge" onClick={() => { setIsExitPanelClosing(false); setConfirmExit(true) }} className="app-button ml-auto grid size-11 place-items-center rounded-xl bg-white/15 text-white DMSans-font md:size-13 md:rounded-2xl"><X size={28} /></button>
+          <div className="DMSans-font mt-3 rounded-[1.5rem] bg-black/25 px-4 py-4 text-center text-lg leading-relaxed md:mt-10 md:px-6 md:py-12 md:text-2xl">
             {question.prompt}
-            {question.type === 'constellation-location' && <p className="mt-5 text-sm text-white/55 DMSans-font">Select any star in the constellation to submit. </p>}
+            {question.type === 'constellation-location' && <p className="mt-2 text-xs text-white/55 DMSans-font md:mt-5 md:text-sm">Select any star in the constellation to submit.</p>}
           </div>
           {!submitted && question.options && (
-            <div className="mt-5 grid gap-2">
-              {question.options.map((option) => <button key={option} type="button" onClick={() => setSelectedAnswer(option)} className={`app-button DMSans-font rounded-xl px-4 py-2 text-left ${selectedAnswer === option ? 'bg-teal-200 text-black' : 'bg-white/10'}`}>{option}</button>)}
+            <div className="mt-3 grid grid-cols-2 gap-2 md:mt-5 md:grid-cols-1">
+              {question.options.map((option) => <button key={option} type="button" onClick={() => setSelectedAnswer(option)} className={`app-button DMSans-font rounded-xl px-3 py-2 text-left text-sm md:px-4 md:text-base ${selectedAnswer === option ? 'bg-teal-200 text-black' : 'bg-white/10'}`}>{option}</button>)}
             </div>
           )}
-          {!submitted && <button type="button" disabled={!selectedAnswer} onClick={submit} className="app-button mx-auto my-10 mt-auto w-72 rounded-full bg-yellow-200 px-6 py-3 text-xl text-black disabled:cursor-not-allowed disabled:opacity-40">SUBMIT</button>}
+          {!submitted && <button type="button" disabled={!selectedAnswer} onClick={submit} className="app-button mx-auto mt-auto mb-1 w-full max-w-72 rounded-full bg-yellow-200 px-6 py-2 text-lg text-black disabled:cursor-not-allowed disabled:opacity-40 md:my-10 md:py-3 md:text-xl">SUBMIT</button>}
           {submitted && (
-            <div className="mt-auto -mx-9 -mb-7 rounded-t-[2rem] bg-[#151515] px-8 py-9 text-center">
-              <div className="mx-auto mb-7 h-2 w-18 rounded-full bg-white/50" />
-              <p className="text-2xl">{feedbackTitle}</p>
+            <div className="mt-auto -mx-4 -mb-3 rounded-t-[2rem] bg-[#151515] px-4 py-4 text-center md:-mx-9 md:-mb-7 md:px-8 md:py-9">
+              <div className="mx-auto mb-3 h-2 w-18 rounded-full bg-white/50 md:mb-7" />
+              <p className="text-lg md:text-2xl">{feedbackTitle}</p>
               <p className="mt-2 text-white/55 DMSans-font">{correct ? 'You answered correctly.' : ''}</p>
-              <button type="button" onClick={next} className="app-button mt-7 w-72 rounded-full bg-yellow-200 px-6 py-3 text-xl text-black">{index === 9 ? 'FINISH' : 'NEXT'}</button>
+              <button type="button" onClick={next} className="app-button mt-4 w-full max-w-72 rounded-full bg-yellow-200 px-6 py-2 text-lg text-black md:mt-7 md:py-3 md:text-xl">{index === 9 ? 'FINISH' : 'NEXT'}</button>
             </div>
           )}
           {confirmExit && (
-            <div className={`challenge-exit-sheet absolute inset-x-0 bottom-0 rounded-t-[2rem] bg-[#151515] px-8 py-10 text-center ${isExitPanelClosing ? 'is-closing' : ''}`}>
-              <div className="mx-auto mb-7 h-2 w-18 rounded-full bg-white/50" />
-              <p className="text-2xl DMSans-font font-semibold mt-5 py-7">Are you sure you want to end the session?</p>
+            <div className={`challenge-exit-sheet absolute inset-x-0 bottom-0 rounded-t-[2rem] bg-[#151515] px-4 py-5 text-center md:px-8 md:py-10 ${isExitPanelClosing ? 'is-closing' : ''}`}>
+              <div className="mx-auto mb-3 h-2 w-18 rounded-full bg-white/50 md:mb-7" />
+              <p className="mt-2 py-3 text-lg DMSans-font font-semibold md:mt-5 md:py-7 md:text-2xl">Are you sure you want to end the session?</p>
               <p className=" text-white/55 DMSans-font ">Your progress in this lesson will be lost.</p>
-              <button type="button" onClick={() => closeExitPanel()} className="app-button mt-8 w-72 rounded-full bg-yellow-200 px-6 py-3 text-lg text-black">KEEP GOING</button>
-              <button type="button" onClick={() => closeExitPanel(onExit)} className="mt-5 block w-full text-lg Fredokaone-font font-light text-red-400">END SESSION</button>
+              <button type="button" onClick={() => closeExitPanel()} className="app-button mt-5 w-full max-w-72 rounded-full bg-yellow-200 px-6 py-2 text-base text-black md:mt-8 md:py-3 md:text-lg">KEEP GOING</button>
+              <button type="button" onClick={() => closeExitPanel(onExit)} className="mt-3 block w-full text-base Fredokaone-font font-light text-red-400 md:mt-5 md:text-lg">END SESSION</button>
             </div>
           )}
         </aside>
         
-        <section className="relative min-w-0 bg-black p-7 my-0 min-h-0.5">
+        <section className="relative order-1 min-w-0 bg-black p-3 md:order-2 md:p-7">
          
           <div className="relative h-full overflow-hidden rounded-[1.5rem] border-1 border-red-500">
             <StarMap

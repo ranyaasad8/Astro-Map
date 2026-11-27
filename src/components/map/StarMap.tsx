@@ -550,8 +550,8 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
   }, [])
 
   return (
-    <div className="relative overflow-hidden rounded-xl">
-      <div ref={containerRef} className="h-[610px] w-full overflow-hidden rounded-xl " />
+    <div className={`relative overflow-hidden rounded-xl ${compact ? 'h-full' : 'h-[calc(100vh-124px)]'}`}>
+      <div ref={containerRef} className="h-full w-full overflow-hidden rounded-xl" />
       <span aria-hidden="true" className="DMSans-font pointer-events-none absolute left-2 top-2 z-10 rounded-r-md bg-black/45 px-2 py-1 text-[12px] tracking-wide text-white/75">
         {fieldOfViewLabel}° FOV
       </span>

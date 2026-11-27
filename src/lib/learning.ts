@@ -141,8 +141,8 @@ export function createChallenge(): ChallengeQuestion[] {
     const type: QuestionType = ['star-location', 'star-identification', 'constellation-location', 'constellation-recognition'][index % 4] as QuestionType
     if (type === 'star-location' || type === 'star-identification') {
       const star = nextUnused(rankedStars, usedStarIds)
-      if (type === 'star-location') return { id: `${type}-${index}`, type, targetId: star.id, targetLabel: star.name, prompt: `Find ${star.name}.` }
-      return { id: `${type}-${index}`, type, targetId: star.id, targetLabel: star.name, prompt: 'What highlighted star is this?', options: choices(star.name, stars.map((item) => item.name), index) }
+      if (type === 'star-location') return { id: `${type}-${index}`, type, targetId: star.id, targetLabel: star.name, prompt: `Find the star ${star.name}.` }
+      return { id: `${type}-${index}`, type, targetId: star.id, targetLabel: star.name, prompt: 'What is the highlighted star?', options: choices(star.name, stars.map((item) => item.name), index) }
     }
     const constellation = nextUnused(rankedConstellations, usedConstellationIds)
     if (type === 'constellation-location') return { id: `${type}-${index}`, type, targetId: constellation.id, targetLabel: constellation.name, prompt: `Find the constellation ${constellation.name}.` }

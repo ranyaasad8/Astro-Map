@@ -26,6 +26,20 @@ const stars = [
   { id: 'hyg_69451', name: 'Arcturus', constellation: 'Boo', popularity: 4 },
   { id: 'hyg_49528', name: 'Regulus', constellation: 'Leo', popularity: 3 },
   { id: 'hyg_80519', name: 'Antares', constellation: 'Sco', popularity: 3 },
+  { id: 'hyg_30365', name: 'Canopus', constellation: 'Car', popularity: 5 },
+  { id: 'hyg_24549', name: 'Capella', constellation: 'Aur', popularity: 5 },
+  { id: 'hyg_21368', name: 'Aldebaran', constellation: 'Tau', popularity: 4 },
+  { id: 'hyg_37173', name: 'Procyon', constellation: 'CMi', popularity: 4 },
+  { id: 'hyg_97338', name: 'Altair', constellation: 'Aql', popularity: 4 },
+  { id: 'hyg_101767', name: 'Deneb', constellation: 'Cyg', popularity: 4 },
+  { id: 'hyg_65269', name: 'Spica', constellation: 'Vir', popularity: 4 },
+  { id: 'hyg_37718', name: 'Pollux', constellation: 'Gem', popularity: 3 },
+  { id: 'hyg_36744', name: 'Castor', constellation: 'Gem', popularity: 3 },
+  { id: 'hyg_113008', name: 'Fomalhaut', constellation: 'PsA', popularity: 3 },
+  { id: 'hyg_7574', name: 'Achernar', constellation: 'Eri', popularity: 3 },
+  { id: 'hyg_60530', name: 'Acrux', constellation: 'Cru', popularity: 3 },
+  { id: 'hyg_62239', name: 'Mimosa', constellation: 'Cru', popularity: 3 },
+  { id: 'hyg_68483', name: 'Hadar', constellation: 'Cen', popularity: 3 },
 ]
 
 const constellationIds = [...new Set((constellationLines as { features: Array<{ id: string }> }).features.map((feature) => feature.id))]

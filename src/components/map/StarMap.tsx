@@ -69,7 +69,7 @@ const constellationLabelDirections = (() => {
   }
   return [...totals].map(([id, total]) => {
     const length = Math.hypot(total.x, total.y, total.z)
-    return { name: CONSTELLATION_NAMES[id] ?? id, direction: { x: total.x / length, y: total.y / length, z: total.z / length } }
+    return { id, name: CONSTELLATION_NAMES[id] ?? id, direction: { x: total.x / length, y: total.y / length, z: total.z / length } }
   })
 })()
 
@@ -82,6 +82,7 @@ const MERIDIAN_DIRECTIONS = [
 
 interface RenderedStar {
   id: string
+  constellation: string | null | undefined
   direction: Vector3
   graphic: Graphics
   radius: number
@@ -107,6 +108,10 @@ interface StarMapProps {
   showControls?: boolean
   highlightStarId?: string
   highlightConstellationId?: string
+  isolatedConstellationId?: string
+  asterismConnections?: Array<[string, string]>
+  drawnAsterismStarIds?: string[]
+  selectedStarIds?: string[]
   focusStarId?: string
   initialSettings?: MapSettings
   onSettingsChange?: (settings: MapSettings) => void
@@ -130,7 +135,7 @@ const DEFAULT_MAP_SETTINGS: MapSettings = {
   meridian: true,
 }
 
-function StarMap({ compact = false, showControls = !compact, highlightStarId, highlightConstellationId, focusStarId, initialSettings, onSettingsChange, onStarSelected, heightClassName }: StarMapProps) {
+function StarMap({ compact = false, showControls = !compact, highlightStarId, highlightConstellationId, isolatedConstellationId, asterismConnections, drawnAsterismStarIds, selectedStarIds, focusStarId, initialSettings, onSettingsChange, onStarSelected, heightClassName }: StarMapProps) {
   const configuredSettings = initialSettings ?? DEFAULT_MAP_SETTINGS
   const containerRef = useRef<HTMLDivElement>(null)
   const redrawRef = useRef<(() => void) | null>(null)
@@ -153,6 +158,8 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
   const showEclipticRef = useRef(configuredSettings.ecliptic)
   const showMeridianRef = useRef(configuredSettings.meridian)
   const selectedStarIdRef = useRef<string | null>(null)
+  const drawnAsterismStarIdsRef = useRef(drawnAsterismStarIds ?? [])
+  const selectedStarIdsRef = useRef(selectedStarIds ?? [])
   const [selectedStar, setSelectedStar] = useState<string | null>(null)
   const [showConstellationLines, setShowConstellationLines] = useState(configuredSettings.constellationLines)
   const [showConstellationNames, setShowConstellationNames] = useState(configuredSettings.constellationNames)
@@ -161,6 +168,12 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
   const [showMeridian, setShowMeridian] = useState(configuredSettings.meridian)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [fieldOfViewLabel, setFieldOfViewLabel] = useState(70)
+
+  useEffect(() => {
+    drawnAsterismStarIdsRef.current = drawnAsterismStarIds ?? []
+    selectedStarIdsRef.current = selectedStarIds ?? []
+    redrawRef.current?.()
+  }, [drawnAsterismStarIds, selectedStarIds])
 
   const toggleConstellationLines = () => {
     const show = !showConstellationLines
@@ -242,6 +255,8 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
       const meridian = new Graphics()
       const constellationLayer = new Graphics()
       const constellationHighlightLayer = new Graphics()
+      const asterismHighlightLayer = new Graphics()
+      const drawnAsterismLayer = new Graphics()
       const selectedStarHighlight = new Graphics()
       const constellationLabelLayer = new Container()
       const northPole = new Graphics().circle(0, 0, 5).fill(0x08306b)
@@ -250,7 +265,7 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
       const southPoleLabel = new Text({ text: 'S', style: { fill: 0xf01e2c, fontFamily: 'DM Sans, sans-serif', fontWeight: 'bold', fontSize: 33} })
       northPoleLabel.anchor.set(0.5, 1)
       southPoleLabel.anchor.set(0.5, 1)
-   const constellationLabels = constellationLabelDirections.map(({ name, direction }) => {
+   const constellationLabels = constellationLabelDirections.map(({ id, name, direction }) => {
   const label = new Text({
     text: name.toUpperCase(),
     style: {
@@ -263,7 +278,7 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
   label.anchor.set(0.5)
   constellationLabelLayer.addChild(label)
 
-  return { direction, label }
+  return { id, direction, label }
 })
 
       sky.addChild(equator, ecliptic, meridian, constellationLayer, constellationHighlightLayer, northPole, southPole)
@@ -298,11 +313,11 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
           }
         })
         sky.addChild(graphic)
-        return { id: star.id, direction: raDecToVector(star.ra, star.dec), graphic, radius }
+        return { id: star.id, constellation: star.constellation, direction: raDecToVector(star.ra, star.dec), graphic, radius }
       })
       const focusStar = (stars as Star[]).find((star) => star.id === focusStarId)
       if (focusStar) cameraOrientation = quaternionFromUnitVectors(raDecToVector(focusStar.ra, focusStar.dec), { x: 0, y: 0, z: -1 })
-      sky.addChild(selectedStarHighlight, constellationLabelLayer, northPoleLabel, southPoleLabel)
+      sky.addChild(asterismHighlightLayer, drawnAsterismLayer, selectedStarHighlight, constellationLabelLayer, northPoleLabel, southPoleLabel)
 
       const redraw = () => {
         const width = instance.screen.width
@@ -345,7 +360,7 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
         for (const rendered of renderedStars) {
           const cameraDirection = rotateVector(rendered.direction, cameraOrientation)
           const projection = projectCameraDirection(cameraDirection, width, height, fieldOfView)
-          const isOnScreen = projection !== null
+          const isOnScreen = (!isolatedConstellationId || rendered.constellation === isolatedConstellationId) && projection !== null
             && projection.x >= -edge && projection.x <= width + edge
             && projection.y >= -edge && projection.y <= height + edge
 
@@ -358,17 +373,34 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
           }
         }
 
+        const starById = new Map(renderedStars.map((star) => [star.id, star]))
+        const drawStarConnections = (graphic: Graphics, connections: Array<[string, string]>, color: number, width: number) => {
+          graphic.clear()
+          for (const [fromId, toId] of connections) {
+            const from = starById.get(fromId)
+            const to = starById.get(toId)
+            if (!from?.graphic.visible || !to?.graphic.visible) continue
+            graphic.moveTo(from.graphic.x, from.graphic.y).lineTo(to.graphic.x, to.graphic.y)
+          }
+          if (connections.length > 0) graphic.stroke({ color, alpha: 0.9, width })
+        }
+        drawStarConnections(asterismHighlightLayer, asterismConnections ?? [], 0x5eead4, 2.5)
+        const drawnConnections = drawnAsterismStarIdsRef.current.slice(1).map((id, index) => [drawnAsterismStarIdsRef.current[index], id] as [string, string])
+        drawStarConnections(drawnAsterismLayer, drawnConnections, 0xfda4af, 2)
+
         selectedStarHighlight.clear()
-        const selectedStarGraphic = renderedStars.find(({ id }) => id === selectedStarIdRef.current)
-        if (selectedStarGraphic?.graphic.visible) {
+        const highlightedStarIds = new Set([selectedStarIdRef.current, ...selectedStarIdsRef.current])
+        for (const id of highlightedStarIds) {
+          const selectedStarGraphic = starById.get(id ?? '')
+          if (!selectedStarGraphic?.graphic.visible) continue
           const selectionRadius = selectedStarGraphic.radius * selectedStarGraphic.graphic.scale.x + 5
           selectedStarHighlight.circle(selectedStarGraphic.graphic.x, selectedStarGraphic.graphic.y, selectionRadius)
             .stroke({ color: 0xfda4af, alpha: 0.95, width: 2 })
         }
 
-        for (const { direction, label } of constellationLabels) {
+        for (const { id, direction, label } of constellationLabels) {
           const projection = projectCameraDirection(rotateVector(direction, cameraOrientation), width, height, fieldOfView)
-          label.visible = showConstellationNamesRef.current && projection !== null
+          label.visible = showConstellationNamesRef.current && (!isolatedConstellationId || id === isolatedConstellationId) && projection !== null
             && projection.x >= 0 && projection.x <= width
             && projection.y >= 0 && projection.y <= height
           if (projection && label.visible) label.position.set(projection.x, projection.y)
@@ -380,6 +412,7 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
         constellationLabelLayer.alpha = showConstellationNamesRef.current ? constellationNamesOpacityRef.current : 0
         if (showConstellationLinesRef.current) {
           for (const constellation of constellationFigures) {
+            if (isolatedConstellationId && constellation.id !== isolatedConstellationId) continue
             for (const line of constellation.polylines) {
               let previousPoint: { x: number; y: number } | null = null
               for (const direction of line) {

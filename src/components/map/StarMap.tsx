@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Application, Container, Graphics, Text } from 'pixi.js'
+import { Application, Circle, Container, Graphics, Text } from 'pixi.js'
 import { Check, Minus, Plus, Rotate3D, Settings } from 'lucide-react'
 import stars from '../../data/stars.json'
 import constellationLines from '../../data/constellation-lines.json'
@@ -303,6 +303,9 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
         if (star.id === highlightStarId) graphic.circle(0, 0, radius + 5).stroke({ color: 0xff3344, width: 2 })
         graphic.eventMode = 'static'
         graphic.cursor = 'pointer'
+        // Leave the tiny stars visually subtle, but give them a slightly more
+        // forgiving invisible tap/click target for trackpads and touch screens.
+        if (radius < 2.25) graphic.hitArea = new Circle(0, 0, Math.max(radius * 2.15, radius + 3.25))
         graphic.on('pointertap', () => {
           if (!suppressTap) {
             selectedStarIdRef.current = star.id

@@ -1,7 +1,9 @@
 import constellationLines from '../data/constellation-lines.json'
 import { CONSTELLATION_NAMES } from '../components/map/StarMap'
+import { ASTERISMS } from '../data/asterisms'
+import { raDecToVector } from './celestial'
 
-export type QuestionType = 'star-location' | 'star-identification' | 'constellation-location' | 'constellation-recognition'
+export type QuestionType = 'star-location' | 'star-identification' | 'constellation-location' | 'constellation-recognition' | 'constellation-neighbours' | 'asterism-recognition' | 'asterism-drawing'
 
 export interface ChallengeQuestion {
   id: string
@@ -10,6 +12,9 @@ export interface ChallengeQuestion {
   targetId: string
   targetLabel: string
   options?: string[]
+  asterismConnections?: Array<[string, string]>
+  asterismStarIds?: string[]
+  focusConstellationId?: string
 }
 
 const stars = [
@@ -26,6 +31,21 @@ const stars = [
 const constellationIds = [...new Set((constellationLines as { features: Array<{ id: string }> }).features.map((feature) => feature.id))]
 const popularConstellations = ['Ori', 'UMa', 'Cas', 'Sco', 'Cyg', 'Cru', 'Leo', 'Tau']
 const constellations = constellationIds.map((id) => ({ id, name: CONSTELLATION_NAMES[id] ?? id, popularity: popularConstellations.includes(id) ? 5 : 1 }))
+const constellationCentres = new Map(((constellationLines as unknown) as { features: Array<{ id: string, geometry: { coordinates: [number, number][][] } }> }).features.map((feature) => {
+  const total = { x: 0, y: 0, z: 0 }
+  let count = 0
+  for (const line of feature.geometry.coordinates) {
+    for (const [ra, dec] of line) {
+      const direction = raDecToVector(ra < 0 ? ra + 360 : ra, dec)
+      total.x += direction.x
+      total.y += direction.y
+      total.z += direction.z
+      count += 1
+    }
+  }
+  const length = Math.hypot(total.x, total.y, total.z) || 1
+  return [feature.id, { x: total.x / length, y: total.y / length, z: total.z / length }] as const
+}))
 
 interface ProgressItem {
   correct: number
@@ -36,7 +56,27 @@ interface ProgressItem {
 
 type Progress = Record<string, ProgressItem>
 const storageKey = 'astromap-learning-progress'
-const questionTypes: QuestionType[] = ['star-location', 'star-identification', 'constellation-location', 'constellation-recognition']
+const questionTypes: QuestionType[] = ['star-location', 'star-identification', 'constellation-location', 'constellation-recognition', 'constellation-neighbours', 'asterism-recognition', 'asterism-drawing']
+
+function itemsForQuestionType(type: QuestionType) {
+  if (type.startsWith('star')) return stars
+  if (type.startsWith('constellation')) return constellations
+  return ASTERISMS
+}
+
+function neighbouringConstellationIds(constellationId: string) {
+  const target = constellationCentres.get(constellationId)
+  if (!target) return []
+  return [...constellationCentres.entries()]
+    .filter(([id]) => id !== constellationId)
+    .sort(([, left], [, right]) => {
+      const leftDistance = target.x * left.x + target.y * left.y + target.z * left.z
+      const rightDistance = target.x * right.x + target.y * right.y + target.z * right.z
+      return rightDistance - leftDistance
+    })
+    .slice(0, 3)
+    .map(([id]) => id)
+}
 
 function progress(): Progress {
   try { return JSON.parse(localStorage.getItem(storageKey) ?? '{}') as Progress } catch { return {} }
@@ -66,16 +106,16 @@ export function recordAnswer(id: string, correct: boolean, type: QuestionType) {
 export function getLearningProgress() {
   const saved = progress()
   const learnedConstellations = constellations.filter(({ id }) => (saved[id]?.correct ?? 0) > 0).length
-  const availableQuestions = stars.length * 2 + constellations.length * 2
+  const availableQuestions = questionTypes.reduce((total, type) => total + itemsForQuestionType(type).length, 0)
   const completedQuestions = questionTypes.reduce((completed, type) => {
-    const items = type.startsWith('star') ? stars : constellations
+    const items = itemsForQuestionType(type)
     return completed + items.filter(({ id }) => {
       const item = saved[`question:${type}:${id}`]
       return (item?.correct ?? 0) + (item?.incorrect ?? 0) > 0
     }).length
   }, 0)
   // Older sessions stored progress by target only, before individual question types were tracked.
-  const legacyCompletedQuestions = [...stars, ...constellations].filter(({ id }) => {
+  const legacyCompletedQuestions = [...stars, ...constellations, ...ASTERISMS].filter(({ id }) => {
     const item = saved[id]
     const hasAttempt = (item?.correct ?? 0) + (item?.incorrect ?? 0) > 0
     const hasTypedAttempt = questionTypes.some((type) => {
@@ -128,8 +168,10 @@ function choices(answer: string, pool: string[], offset: number) {
 export function createChallenge(): ChallengeQuestion[] {
   const rankedStars = rank(stars)
   const rankedConstellations = rank(constellations)
+  const rankedAsterisms = rank(ASTERISMS)
   const usedStarIds = new Set<string>()
   const usedConstellationIds = new Set<string>()
+  const usedAsterismIds = new Set<string>()
   const nextUnused = <T extends { id: string }>(items: T[], usedIds: Set<string>) => {
     const item = items.find(({ id }) => !usedIds.has(id))
     if (!item) throw new Error('Not enough unique learning targets to create this challenge.')
@@ -138,14 +180,28 @@ export function createChallenge(): ChallengeQuestion[] {
   }
 
   return Array.from({ length: 10 }, (_, index) => {
-    const type: QuestionType = ['star-location', 'star-identification', 'constellation-location', 'constellation-recognition'][index % 4] as QuestionType
+    const type: QuestionType = ['star-location', 'star-identification', 'constellation-location', 'constellation-recognition', 'constellation-neighbours', 'asterism-recognition', 'asterism-drawing'][index % 7] as QuestionType
     if (type === 'star-location' || type === 'star-identification') {
       const star = nextUnused(rankedStars, usedStarIds)
       if (type === 'star-location') return { id: `${type}-${index}`, type, targetId: star.id, targetLabel: star.name, prompt: `Find the star ${star.name}.` }
       return { id: `${type}-${index}`, type, targetId: star.id, targetLabel: star.name, prompt: 'What is the highlighted star?', options: choices(star.name, stars.map((item) => item.name), index) }
     }
+    if (type === 'asterism-recognition' || type === 'asterism-drawing') {
+      const asterism = nextUnused(rankedAsterisms, usedAsterismIds)
+      if (type === 'asterism-recognition') {
+        return { id: `${type}-${index}`, type, targetId: asterism.id, targetLabel: asterism.name, prompt: 'Which highlighted asterism is this?', options: choices(asterism.name, ASTERISMS.map((item) => item.name), index), asterismConnections: asterism.connections, asterismStarIds: asterism.starIds }
+      }
+      return { id: `${type}-${index}`, type, targetId: asterism.id, targetLabel: asterism.name, prompt: `Draw ${asterism.name}.`, asterismConnections: asterism.connections, asterismStarIds: asterism.starIds }
+    }
     const constellation = nextUnused(rankedConstellations, usedConstellationIds)
     if (type === 'constellation-location') return { id: `${type}-${index}`, type, targetId: constellation.id, targetLabel: constellation.name, prompt: `Find the constellation ${constellation.name}.` }
+    if (type === 'constellation-neighbours') {
+      const neighbourIds = neighbouringConstellationIds(constellation.id)
+      const answerId = neighbourIds[0]
+      const answer = constellations.find(({ id }) => id === answerId)
+      const distractors = constellations.filter(({ id }) => id !== constellation.id && !neighbourIds.includes(id)).map(({ name }) => name)
+      return { id: `${type}-${index}`, type, targetId: answer?.id ?? constellation.id, targetLabel: answer?.name ?? constellation.name, prompt: `Which constellation neighbours ${constellation.name}?`, options: choices(answer?.name ?? constellation.name, distractors.concat(answer?.name ?? constellation.name), index), focusConstellationId: constellation.id }
+    }
     return { id: `${type}-${index}`, type, targetId: constellation.id, targetLabel: constellation.name, prompt: 'Which highlighted constellation is this?', options: choices(constellation.name, constellations.map((item) => item.name), index) }
   })
 }

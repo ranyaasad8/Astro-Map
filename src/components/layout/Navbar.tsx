@@ -24,7 +24,7 @@ function Navbar({ onBeginChallenge, challengeMode = false, soundEffectsEnabled =
           </button>
           <div className="order-3 grid w-full grid-cols-2 gap-3 sm:order-2 sm:ml-auto sm:flex sm:w-auto sm:gap-5">
           <ProgressBar label={`${progress?.learnedConstellations ?? 0}/${progress?.totalConstellations ?? 88} constellations learned`} value={progress?.learnedConstellations ?? 0} total={progress?.totalConstellations ?? 88} />
-          <ProgressBar label={`${progress?.completedQuestions ?? 0}/${progress?.availableQuestions ?? 192} questions completed`} value={progress?.completedQuestions ?? 0} total={progress?.availableQuestions ?? 192} />
+          <ProgressBar label={`${progress?.completedQuestions ?? 0}/${progress?.availableQuestions ?? 316} questions completed`} value={progress?.completedQuestions ?? 0} total={progress?.availableQuestions ?? 316} />
           </div>
         </>
       )}

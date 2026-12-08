@@ -26,6 +26,7 @@ function Challenge({ onExit }: { onExit: () => void }) {
   const [questions] = useState<ChallengeQuestion[]>(createChallenge)
   const [index, setIndex] = useState(0)
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null)
+  const [selectedAnswers, setSelectedAnswers] = useState<string[]>([])
   const [submitted, setSubmitted] = useState(false)
   const [correct, setCorrect] = useState(false)
   const [score, setScore] = useState(0)
@@ -39,6 +40,7 @@ function Challenge({ onExit }: { onExit: () => void }) {
   const incorrectAudioRef = useRef<HTMLAudioElement | null>(null)
   const question = questions[index]
   const isAsterismDrawing = question.type === 'asterism-drawing'
+  const isNeighbourQuestion = question.type === 'constellation-neighbours'
   const needsMapSelection = question.type === 'star-location' || question.type === 'constellation-location' || isAsterismDrawing
   const revealStarId = question.type === 'constellation-location'
     ? constellationAnchor(question.targetId)?.id
@@ -46,11 +48,16 @@ function Challenge({ onExit }: { onExit: () => void }) {
   const revealOnMap = submitted && !correct
     && (question.type === 'star-location' || question.type === 'constellation-location' || isAsterismDrawing)
   const neighbourFocusStarId = question.focusConstellationId ? constellationAnchor(question.focusConstellationId)?.id : undefined
+  const highlightedFocusStarId = question.type === 'star-identification'
+    ? question.targetId
+    : question.type === 'constellation-recognition'
+      ? constellationAnchor(question.targetId)?.id
+      : undefined
   const mapFocusStarId = question.type === 'constellation-neighbours'
     ? neighbourFocusStarId
     : question.type === 'asterism-recognition' || isAsterismDrawing
       ? question.asterismStarIds?.[0]
-      : revealOnMap ? revealStarId : undefined
+      : highlightedFocusStarId ?? (revealOnMap ? revealStarId : undefined)
   const feedbackTitle = correct
     ? 'Well done!'
     : question.type === 'star-identification'
@@ -58,7 +65,7 @@ function Challenge({ onExit }: { onExit: () => void }) {
       : question.type === 'constellation-recognition'
         ? `Incorrect - That constellation is ${question.targetLabel}.`
         : question.type === 'constellation-neighbours'
-          ? `That neighbouring constellation is ${question.targetLabel}.`
+          ? `The neighbouring constellations are ${question.neighbourNames?.join(', ')}.`
           : question.type === 'asterism-recognition'
             ? `That asterism is ${question.targetLabel}.`
         : 'Incorrect - Find it here. '
@@ -76,11 +83,15 @@ function Challenge({ onExit }: { onExit: () => void }) {
   }, [])
 
   const submit = () => {
-    if (!selectedAnswer && !isAsterismDrawing) return
+    if (!selectedAnswer && !isAsterismDrawing && !isNeighbourQuestion) return
     if (isAsterismDrawing && drawnAsterismStarIds.length === 0) return
+    if (isNeighbourQuestion && selectedAnswers.length === 0) return
     const isCorrect = isAsterismDrawing
       ? drawnAsterismStarIds.length === (question.asterismStarIds?.length ?? 0)
         && question.asterismStarIds?.every((id) => drawnAsterismStarIds.includes(id)) === true
+      : isNeighbourQuestion
+        ? selectedAnswers.length === question.neighbourNames?.length
+          && question.neighbourNames?.every((name) => selectedAnswers.includes(name)) === true
       : selectedAnswer === question.targetId || selectedAnswer === question.targetLabel
     setCorrect(isCorrect)
     const feedbackAudio = isCorrect ? correctAudioRef.current : incorrectAudioRef.current
@@ -108,6 +119,7 @@ function Challenge({ onExit }: { onExit: () => void }) {
     if (index === questions.length - 1) { setCompleted(true); return }
     setIndex((current) => current + 1)
     setSelectedAnswer(null)
+    setSelectedAnswers([])
     setDrawnAsterismStarIds([])
     setSubmitted(false)
   }
@@ -147,14 +159,24 @@ function Challenge({ onExit }: { onExit: () => void }) {
           <div className="DMSans-font mt-3 rounded-[1.5rem] bg-black/25 px-4 py-4 text-center text-lg leading-relaxed md:mt-10 md:px-6 md:py-12 md:text-2xl">
             {question.prompt}
             {question.type === 'constellation-location' && <p className="mt-2 text-xs text-white/55 DMSans-font md:mt-5 md:text-sm">Select any star in the constellation to submit.</p>}
+            {isNeighbourQuestion && <p className="mt-2 text-xs text-white/55 DMSans-font md:mt-5 md:text-sm">Select every constellation that neighbours it.</p>}
             {isAsterismDrawing && <p className="mt-2 text-xs text-white/55 DMSans-font md:mt-5 md:text-sm">Select every star in the pattern, then submit.</p>}
           </div>
           {!submitted && question.options && (
             <div className="mt-3 grid grid-cols-2 gap-2 md:mt-5 md:grid-cols-1">
-              {question.options.map((option) => <button key={option} type="button" onClick={() => setSelectedAnswer(option)} className={`app-button DMSans-font rounded-xl px-3 py-2 text-left text-sm md:px-4 md:text-base ${selectedAnswer === option ? 'bg-teal-200 text-black' : 'bg-white/10'}`}>{option}</button>)}
+              {question.options.map((option) => {
+                const selected = isNeighbourQuestion ? selectedAnswers.includes(option) : selectedAnswer === option
+                return <button key={option} type="button" aria-pressed={selected} onClick={() => {
+                  if (isNeighbourQuestion) {
+                    setSelectedAnswers((answers) => answers.includes(option) ? answers.filter((answer) => answer !== option) : [...answers, option])
+                    return
+                  }
+                  setSelectedAnswer(option)
+                }} className={`app-button DMSans-font rounded-xl px-3 py-2 text-left text-sm md:px-4 md:text-base ${selected ? 'bg-teal-200 text-black' : 'bg-white/10'}`}>{option}</button>
+              })}
             </div>
           )}
-          {!submitted && <button type="button" disabled={isAsterismDrawing ? drawnAsterismStarIds.length === 0 : !selectedAnswer} onClick={submit} className="app-button mx-auto mt-auto mb-1 w-full max-w-72 rounded-full bg-yellow-200 px-6 py-2 text-lg text-black disabled:cursor-not-allowed disabled:opacity-40 md:my-10 md:py-3 md:text-xl">SUBMIT</button>}
+          {!submitted && <button type="button" disabled={isAsterismDrawing ? drawnAsterismStarIds.length === 0 : isNeighbourQuestion ? selectedAnswers.length === 0 : !selectedAnswer} onClick={submit} className="app-button mx-auto mt-auto mb-1 w-full max-w-72 rounded-full bg-yellow-200 px-6 py-2 text-lg text-black disabled:cursor-not-allowed disabled:opacity-40 md:my-10 md:py-3 md:text-xl">SUBMIT</button>}
           {submitted && (
             <div className="mt-auto -mx-4 -mb-3 rounded-t-[2rem] bg-[#151515] px-4 py-4 text-center md:-mx-9 md:-mb-7 md:px-8 md:py-9">
               <div className="mx-auto mb-3 h-2 w-18 rounded-full bg-white/50 md:mb-7" />
@@ -178,14 +200,13 @@ function Challenge({ onExit }: { onExit: () => void }) {
          
           <div className="relative h-full overflow-hidden rounded-[1.5rem] border-1 border-red-500">
             <StarMap
-              key={`${question.id}-${revealOnMap ? 'reveal' : 'question'}`}
+              key={`${question.id}-${submitted ? 'answered' : 'question'}`}
               compact
               showControls
               highlightStarId={question.type === 'star-identification' || (revealOnMap && question.type === 'star-location') ? revealStarId : undefined}
               highlightConstellationId={question.type === 'constellation-recognition' || (revealOnMap && question.type === 'constellation-location') ? question.targetId : undefined}
-              isolatedConstellationId={question.focusConstellationId}
-              asterismConnections={question.type === 'asterism-recognition' || (revealOnMap && isAsterismDrawing) ? question.asterismConnections : undefined}
-              drawnAsterismStarIds={isAsterismDrawing ? drawnAsterismStarIds : undefined}
+              isolatedConstellationId={isNeighbourQuestion && !submitted ? question.focusConstellationId : undefined}
+              asterismConnections={question.type === 'asterism-recognition' || (submitted && isAsterismDrawing) ? question.asterismConnections : undefined}
               selectedStarIds={isAsterismDrawing ? drawnAsterismStarIds : undefined}
               focusStarId={mapFocusStarId}
               initialSettings={mapSettings}

@@ -19,7 +19,10 @@ import {
 } from '../../lib/celestial'
 
 const DRAG_SENSITIVITY = 0.006
-const ZOOM_SENSITIVITY = 0.06
+// Trackpads emit small pixel deltas, so they need a higher multiplier than
+// traditional mouse wheels to make each pinch/scroll gesture feel useful.
+const TRACKPAD_ZOOM_SENSITIVITY = 0.3
+const MOUSE_WHEEL_ZOOM_SENSITIVITY = 1.2
 const DRAG_THRESHOLD = 4
 
 interface ConstellationLineData {
@@ -110,7 +113,6 @@ interface StarMapProps {
   highlightConstellationId?: string
   isolatedConstellationId?: string
   asterismConnections?: Array<[string, string]>
-  drawnAsterismStarIds?: string[]
   selectedStarIds?: string[]
   focusStarId?: string
   initialSettings?: MapSettings
@@ -135,7 +137,7 @@ const DEFAULT_MAP_SETTINGS: MapSettings = {
   meridian: true,
 }
 
-function StarMap({ compact = false, showControls = !compact, highlightStarId, highlightConstellationId, isolatedConstellationId, asterismConnections, drawnAsterismStarIds, selectedStarIds, focusStarId, initialSettings, onSettingsChange, onStarSelected, heightClassName }: StarMapProps) {
+function StarMap({ compact = false, showControls = !compact, highlightStarId, highlightConstellationId, isolatedConstellationId, asterismConnections, selectedStarIds, focusStarId, initialSettings, onSettingsChange, onStarSelected, heightClassName }: StarMapProps) {
   const configuredSettings = initialSettings ?? DEFAULT_MAP_SETTINGS
   const containerRef = useRef<HTMLDivElement>(null)
   const redrawRef = useRef<(() => void) | null>(null)
@@ -158,7 +160,6 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
   const showEclipticRef = useRef(configuredSettings.ecliptic)
   const showMeridianRef = useRef(configuredSettings.meridian)
   const selectedStarIdRef = useRef<string | null>(null)
-  const drawnAsterismStarIdsRef = useRef(drawnAsterismStarIds ?? [])
   const selectedStarIdsRef = useRef(selectedStarIds ?? [])
   const [selectedStar, setSelectedStar] = useState<string | null>(null)
   const [showConstellationLines, setShowConstellationLines] = useState(configuredSettings.constellationLines)
@@ -170,10 +171,9 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
   const [fieldOfViewLabel, setFieldOfViewLabel] = useState(70)
 
   useEffect(() => {
-    drawnAsterismStarIdsRef.current = drawnAsterismStarIds ?? []
     selectedStarIdsRef.current = selectedStarIds ?? []
     redrawRef.current?.()
-  }, [drawnAsterismStarIds, selectedStarIds])
+  }, [selectedStarIds])
 
   const toggleConstellationLines = () => {
     const show = !showConstellationLines
@@ -256,7 +256,6 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
       const constellationLayer = new Graphics()
       const constellationHighlightLayer = new Graphics()
       const asterismHighlightLayer = new Graphics()
-      const drawnAsterismLayer = new Graphics()
       const selectedStarHighlight = new Graphics()
       const constellationLabelLayer = new Container()
       const northPole = new Graphics().circle(0, 0, 5).fill(0x08306b)
@@ -317,7 +316,7 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
       })
       const focusStar = (stars as Star[]).find((star) => star.id === focusStarId)
       if (focusStar) cameraOrientation = quaternionFromUnitVectors(raDecToVector(focusStar.ra, focusStar.dec), { x: 0, y: 0, z: -1 })
-      sky.addChild(asterismHighlightLayer, drawnAsterismLayer, selectedStarHighlight, constellationLabelLayer, northPoleLabel, southPoleLabel)
+      sky.addChild(asterismHighlightLayer, selectedStarHighlight, constellationLabelLayer, northPoleLabel, southPoleLabel)
 
       const redraw = () => {
         const width = instance.screen.width
@@ -385,8 +384,6 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
           if (connections.length > 0) graphic.stroke({ color, alpha: 0.9, width })
         }
         drawStarConnections(asterismHighlightLayer, asterismConnections ?? [], 0x5eead4, 2.5)
-        const drawnConnections = drawnAsterismStarIdsRef.current.slice(1).map((id, index) => [drawnAsterismStarIdsRef.current[index], id] as [string, string])
-        drawStarConnections(drawnAsterismLayer, drawnConnections, 0xfda4af, 2)
 
         selectedStarHighlight.clear()
         const highlightedStarIds = new Set([selectedStarIdRef.current, ...selectedStarIdsRef.current])
@@ -523,7 +520,10 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
 
       const handleWheel = (event: WheelEvent) => {
         event.preventDefault()
-        fieldOfView = clampFieldOfView(fieldOfView + event.deltaY * ZOOM_SENSITIVITY)
+        const zoomSensitivity = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL
+          ? TRACKPAD_ZOOM_SENSITIVITY
+          : MOUSE_WHEEL_ZOOM_SENSITIVITY
+        fieldOfView = clampFieldOfView(fieldOfView + event.deltaY * zoomSensitivity)
         setFieldOfViewLabel(Math.round(fieldOfView))
         redraw()
       }

@@ -15,6 +15,7 @@ export interface ChallengeQuestion {
   asterismConnections?: Array<[string, string]>
   asterismStarIds?: string[]
   focusConstellationId?: string
+  neighbourNames?: string[]
 }
 
 const stars = [
@@ -179,6 +180,12 @@ function choices(answer: string, pool: string[], offset: number) {
     .sort((a, b) => a.localeCompare(b))
 }
 
+function multiChoices(correctAnswers: string[], pool: string[], offset: number) {
+  const alternatives = pool.filter((item) => !correctAnswers.includes(item))
+  const distractors = Array.from({ length: 2 }, (_, index) => alternatives[(offset + index) % alternatives.length])
+  return [...correctAnswers, ...distractors].sort((left, right) => left.localeCompare(right))
+}
+
 export function createChallenge(): ChallengeQuestion[] {
   const rankedStars = rank(stars)
   const rankedConstellations = rank(constellations)
@@ -211,10 +218,9 @@ export function createChallenge(): ChallengeQuestion[] {
     if (type === 'constellation-location') return { id: `${type}-${index}`, type, targetId: constellation.id, targetLabel: constellation.name, prompt: `Find the constellation ${constellation.name}.` }
     if (type === 'constellation-neighbours') {
       const neighbourIds = neighbouringConstellationIds(constellation.id)
-      const answerId = neighbourIds[0]
-      const answer = constellations.find(({ id }) => id === answerId)
+      const neighbourNames = neighbourIds.map((id) => constellations.find((item) => item.id === id)?.name).filter((name): name is string => Boolean(name))
       const distractors = constellations.filter(({ id }) => id !== constellation.id && !neighbourIds.includes(id)).map(({ name }) => name)
-      return { id: `${type}-${index}`, type, targetId: answer?.id ?? constellation.id, targetLabel: answer?.name ?? constellation.name, prompt: `Which constellation neighbours ${constellation.name}?`, options: choices(answer?.name ?? constellation.name, distractors.concat(answer?.name ?? constellation.name), index), focusConstellationId: constellation.id }
+      return { id: `${type}-${index}`, type, targetId: constellation.id, targetLabel: constellation.name, prompt: `Which constellations neighbour ${constellation.name}?`, options: multiChoices(neighbourNames, distractors, index), focusConstellationId: constellation.id, neighbourNames }
     }
     return { id: `${type}-${index}`, type, targetId: constellation.id, targetLabel: constellation.name, prompt: 'Which highlighted constellation is this?', options: choices(constellation.name, constellations.map((item) => item.name), index) }
   })

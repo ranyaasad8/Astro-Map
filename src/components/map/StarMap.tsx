@@ -19,7 +19,10 @@ import {
 } from '../../lib/celestial'
 
 const DRAG_SENSITIVITY = 0.006
-const ZOOM_SENSITIVITY = 0.06
+// Trackpads emit small pixel deltas, so they need a higher multiplier than
+// traditional mouse wheels to make each pinch/scroll gesture feel useful.
+const TRACKPAD_ZOOM_SENSITIVITY = 0.3
+const MOUSE_WHEEL_ZOOM_SENSITIVITY = 1.2
 const DRAG_THRESHOLD = 4
 
 interface ConstellationLineData {
@@ -517,7 +520,10 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
 
       const handleWheel = (event: WheelEvent) => {
         event.preventDefault()
-        fieldOfView = clampFieldOfView(fieldOfView + event.deltaY * ZOOM_SENSITIVITY)
+        const zoomSensitivity = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL
+          ? TRACKPAD_ZOOM_SENSITIVITY
+          : MOUSE_WHEEL_ZOOM_SENSITIVITY
+        fieldOfView = clampFieldOfView(fieldOfView + event.deltaY * zoomSensitivity)
         setFieldOfViewLabel(Math.round(fieldOfView))
         redraw()
       }

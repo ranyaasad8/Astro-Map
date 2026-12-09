@@ -1,4 +1,3 @@
-import { ArrowRight } from 'lucide-react'
 import landingChallenge from '../assets/landing-challenge.png'
 import landingMap from '../assets/landing-map.png'
 import settingsControls from '../assets/settings-controls.png'

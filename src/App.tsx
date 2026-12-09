@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import Home from './pages/Home'
 import Challenge from './pages/Challenge'
+import Landing from './pages/Landing'
 
 function App() {
-  const [page, setPage] = useState<'map' | 'loading' | 'challenge'>('map')
+  const [page, setPage] = useState<'landing' | 'map' | 'loading' | 'challenge'>('landing')
   const [loadingDestination, setLoadingDestination] = useState<'map' | 'challenge'>('challenge')
 
   useEffect(() => {
@@ -22,6 +23,8 @@ function App() {
     setPage('loading')
   }
 
+  const openMap = () => setPage('map')
+
   if (page === 'loading') {
     return (
       <main className="grid min-h-screen place-items-center bg-[#777] text-center text-white" aria-live="polite">
@@ -33,9 +36,11 @@ function App() {
     )
   }
 
+  if (page === 'landing') return <Landing onExploreMap={openMap} onBeginChallenge={beginChallenge} />
+
   return page === 'challenge'
     ? <Challenge onExit={returnToMap} />
-    : <Home onBeginChallenge={beginChallenge} />
+    : <Home onBeginChallenge={beginChallenge} onViewLanding={() => setPage('landing')} />
 }
 
 export default App

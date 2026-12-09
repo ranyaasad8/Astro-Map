@@ -97,6 +97,21 @@ img {
   user-select: none;
 }
 
+.landing-page p {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.landing-page p::selection {
+  color: #080820;
+  background: rgb(255 255 255 / 72%);
+}
+
+.landing-page p::-moz-selection {
+  color: #080820;
+  background: rgb(255 255 255 / 72%);
+}
+
 
 @custom-variant dark (&:is(.dark *));
 

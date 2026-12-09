@@ -1,30 +1,32 @@
 
-import astroMapLogo from '../../assets/astro-map-logo.png'
 import { Volume2, VolumeX } from 'lucide-react'
 import { getLearningProgress } from '../../lib/learning'
+import Logo from './Logo'
 
 interface NavbarProps {
   onBeginChallenge?: () => void
+  onViewLanding?: () => void
   challengeMode?: boolean
   soundEffectsEnabled?: boolean
   onToggleSoundEffects?: () => void
 }
 
-function Navbar({ onBeginChallenge, challengeMode = false, soundEffectsEnabled = true, onToggleSoundEffects }: NavbarProps) {
+function Navbar({ onBeginChallenge, onViewLanding, challengeMode = false, soundEffectsEnabled = true, onToggleSoundEffects }: NavbarProps) {
   const progress = !challengeMode ? getLearningProgress() : null
 
   return (
-    <nav className="flex flex-wrap items-center gap-3 bg-[#292929] px-3 py-3 text-white sm:gap-6 sm:px-6 sm:py-4">
-      <img src={astroMapLogo} alt="Astro Map" className="h-9 w-auto sm:h-11" />
+    <nav className="relative flex flex-wrap items-center gap-3 bg-[#292929] px-3 py-3 text-white sm:gap-6 sm:px-6 sm:py-4">
+      <Logo className="h-9 sm:h-11" />
       
       {!challengeMode && (
         <>
+          {onViewLanding && <button type="button" onClick={onViewLanding} className="app-button order-1 shrink-0 rounded-full bg-yellow-200 px-4 py-2 text-sm text-black sm:px-5 sm:text-base">About</button>}
           <button type="button" onClick={onBeginChallenge} className="app-button order-2 ml-auto shrink-0 rounded-full bg-yellow-200 px-4 py-2 text-sm text-black sm:order-3 sm:px-5 sm:text-base">
             Begin Challenge
           </button>
-          <div className="order-3 grid w-full grid-cols-2 gap-3 sm:order-2 sm:ml-auto sm:flex sm:w-auto sm:gap-5">
+          <div className="order-3 grid w-full grid-cols-2 gap-3 sm:absolute sm:left-1/2 sm:order-2 sm:flex sm:w-auto sm:-translate-x-1/2 sm:gap-5">
           <ProgressBar label={`${progress?.learnedConstellations ?? 0}/${progress?.totalConstellations ?? 88} constellations learned`} value={progress?.learnedConstellations ?? 0} total={progress?.totalConstellations ?? 88} />
-          <ProgressBar label={`${progress?.completedQuestions ?? 0}/${progress?.availableQuestions ?? 316} questions completed`} value={progress?.completedQuestions ?? 0} total={progress?.availableQuestions ?? 316} />
+          <ProgressBar label={`${progress?.learnedStars ?? 0}/${progress?.totalStars ?? 22} stars learned`} value={progress?.learnedStars ?? 0} total={progress?.totalStars ?? 22} />
           </div>
         </>
       )}
@@ -47,7 +49,7 @@ function ProgressBar({ label, value, total }: { label: string; value: number; to
   const percentage = total > 0 ? Math.min(100, (value / total) * 100) : 0
   return (
     <div className="DMSans-font min-w-0 text-[11px] leading-tight sm:w-46 sm:text-sm">
-      <p className="mb-1 truncate text-white/85">{label}</p>
+      <p className="mb-1 truncate text-center text-white/85">{label}</p>
       <div className="h-2 overflow-hidden rounded-full bg-white/15" aria-label={label} role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={value}>
         <div className="h-full rounded-full bg-teal-300 transition-[width] duration-300" style={{ width: `${percentage}%` }} />
       </div>

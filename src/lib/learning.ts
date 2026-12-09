@@ -121,6 +121,7 @@ export function recordAnswer(id: string, correct: boolean, type: QuestionType) {
 export function getLearningProgress() {
   const saved = progress()
   const learnedConstellations = constellations.filter(({ id }) => (saved[id]?.correct ?? 0) > 0).length
+  const learnedStars = stars.filter(({ id }) => (saved[id]?.correct ?? 0) > 0).length
   const availableQuestions = questionTypes.reduce((total, type) => total + itemsForQuestionType(type).length, 0)
   const completedQuestions = questionTypes.reduce((completed, type) => {
     const items = itemsForQuestionType(type)
@@ -143,6 +144,8 @@ export function getLearningProgress() {
   return {
     learnedConstellations,
     totalConstellations: constellations.length,
+    learnedStars,
+    totalStars: stars.length,
     completedQuestions: completedQuestions + legacyCompletedQuestions,
     availableQuestions,
   }

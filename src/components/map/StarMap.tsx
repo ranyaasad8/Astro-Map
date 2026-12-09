@@ -149,7 +149,8 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
   const zoomInRef = useRef<(() => void) | null>(null)
   const zoomOutRef = useRef<(() => void) | null>(null)
   const rotateViewRef = useRef<(() => void) | null>(null)
-  const constellationOpacityRef = useRef(0.8)
+  const constellationOpacityRef = useRef(1)
+  const constellationLineOpacityRef = useRef(0.8)
   const constellationNamesOpacityRef = useRef(1)
   const equatorOpacityRef = useRef(1)
   const eclipticOpacityRef = useRef(1)
@@ -167,6 +168,7 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
   const [showEquator, setShowEquator] = useState(configuredSettings.equator)
   const [showEcliptic, setShowEcliptic] = useState(configuredSettings.ecliptic)
   const [showMeridian, setShowMeridian] = useState(configuredSettings.meridian)
+  const [constellationLineOpacity, setConstellationLineOpacity] = useState(80)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [fieldOfViewLabel, setFieldOfViewLabel] = useState(70)
 
@@ -180,6 +182,13 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
     setShowConstellationLines(show)
     animateConstellationLinesRef.current?.(show)
     onSettingsChange?.({ constellationLines: show, constellationNames: showConstellationNamesRef.current, equator: showEquatorRef.current, ecliptic: showEclipticRef.current, meridian: showMeridianRef.current })
+  }
+
+  const updateConstellationLineOpacity = (value: number) => {
+    const opacity = value / 100
+    setConstellationLineOpacity(value)
+    constellationLineOpacityRef.current = opacity
+    redrawRef.current?.()
   }
 
   const toggleConstellationNames = () => {
@@ -408,7 +417,9 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
 
         constellationLayer.clear()
         constellationHighlightLayer.clear()
-        constellationLayer.alpha = showConstellationLinesRef.current ? constellationOpacityRef.current : 0
+        constellationLayer.alpha = showConstellationLinesRef.current
+          ? constellationOpacityRef.current * constellationLineOpacityRef.current
+          : 0
         constellationLabelLayer.alpha = showConstellationNamesRef.current ? constellationNamesOpacityRef.current : 0
         if (showConstellationLinesRef.current) {
           for (const constellation of constellationFigures) {
@@ -491,7 +502,7 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
       animateConstellationLinesRef.current = createFade(
         constellationOpacityRef,
         showConstellationLinesRef,
-        (opacity) => { constellationLayer.alpha = opacity },
+        (opacity) => { constellationLayer.alpha = opacity * constellationLineOpacityRef.current },
       )
       animateConstellationNamesRef.current = createFade(
         constellationNamesOpacityRef,
@@ -617,17 +628,20 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
       {showControls && <section
         aria-label="Map settings"
         aria-hidden={!settingsOpen}
-        className={`map-settings absolute right-0 top-3 z-20 w-[min(360px,94vw)] rounded-l-[2rem] bg-zinc-800/95 px-6 py-6 text-white shadow-2xl transition-transform duration-300 ease-out will-change-transform sm:top-20 sm:w-[min(390px,92vw)] sm:px-10 sm:py-9 ${compact ? 'max-h-[calc(100%-1.5rem)] overflow-y-auto md:max-h-none md:overflow-visible' : ''} ${settingsOpen ? 'translate-x-0' : 'pointer-events-none translate-x-full'}`}
+        className={`map-settings absolute right-0 top-3 z-20 w-[min(360px,94vw)] rounded-l-[2rem] bg-zinc-800/95 px-5 py-5 text-white shadow-2xl transition-transform duration-300 ease-out will-change-transform sm:top-20 sm:w-[min(390px,92vw)] sm:px-7 sm:py-6 ${compact ? 'max-h-[calc(100%-1.5rem)] overflow-y-auto md:max-h-none md:overflow-visible' : ''} ${settingsOpen ? 'translate-x-0' : 'pointer-events-none translate-x-full'}`}
       >
-          <h2 className="mb-5 text-center text-xl font-bold settings-text sm:mb-8 sm:text-2xl">Map Settings</h2>
-          <div className="space-y-4 text-base settings-text sm:space-y-5 sm:text-lg">
-            <SettingToggle  label="Constellation Lines" checked={showConstellationLines} onToggle={toggleConstellationLines} />
+          <h2 className="mb-4 text-center text-lg font-bold settings-text sm:mb-5 sm:text-xl">Map Settings</h2>
+          <div className="space-y-3 text-sm settings-text sm:space-y-3.5 sm:text-base">
+            <div className="space-y-2">
+              <SettingToggle label="Constellation Lines" checked={showConstellationLines} onToggle={toggleConstellationLines} />
+              <SettingSlider value={constellationLineOpacity} onChange={updateConstellationLineOpacity} />
+            </div>
             <SettingToggle label="Constellation Names" checked={showConstellationNames} onToggle={toggleConstellationNames} />
             <SettingToggle label="Show Equator" checked={showEquator} onToggle={toggleEquator} />
             <SettingToggle label="Show Ecliptic" checked={showEcliptic} onToggle={toggleEcliptic} />
             <SettingToggle label="Show Meridian" checked={showMeridian} onToggle={toggleMeridian} />
           </div>
-          <button type="button" onClick={closeSettings} className="settings-button mx-auto mt-6 block rounded-xl bg-yellow-200 px-5 py-2 text-base text-black sm:mt-9 sm:text-lg">CLOSE</button>
+          <button type="button" onClick={closeSettings} className="settings-button mx-auto mt-5 block rounded-xl bg-yellow-200 px-5 py-2 text-sm text-black sm:mt-6 sm:text-base">CLOSE</button>
       </section>}
       {!compact && selectedStar && (
         <p className="absolute right-3 top-3 rounded bg-transparent /70 px-3 py-2 text-sm text-white font-semibold border-amber-400 ">
@@ -644,7 +658,7 @@ function SettingToggle({ label, checked, onToggle }: { label: string; checked: b
       type="button"
       onClick={onToggle}
       aria-pressed={checked}
-      className="settings-text flex w-full items-center justify-between text-left text-lg"
+      className="settings-text flex w-full items-center justify-between text-left text-sm sm:text-base"
     >
       <span>{label}</span>
       <span
@@ -655,6 +669,27 @@ function SettingToggle({ label, checked, onToggle }: { label: string; checked: b
         {checked && <Check size={18} strokeWidth={3} />}
       </span>
     </button>
+  )
+}
+
+function SettingSlider({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+  return (
+    <label className="block pl-1 text-xs text-white/80 sm:text-sm">
+      <span className="mb-1.5 flex items-center justify-between gap-3">
+        <span>Set constellation lines opacity</span>
+        <output className="text-white">{value}%</output>
+      </span>
+      <input
+        aria-label="Set constellation lines opacity"
+        className="h-1.5 w-full cursor-pointer accent-yellow-200"
+        type="range"
+        min="20"
+        max="100"
+        step="5"
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
+    </label>
   )
 }
 

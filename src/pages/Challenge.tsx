@@ -176,7 +176,7 @@ function Challenge({ onExit }: { onExit: () => void }) {
               })}
             </div>
           )}
-          {!submitted && <button type="button" disabled={isAsterismDrawing ? drawnAsterismStarIds.length === 0 : isNeighbourQuestion ? selectedAnswers.length === 0 : !selectedAnswer} onClick={submit} className="app-button mx-auto mt-auto mb-1 w-full max-w-72 rounded-full bg-yellow-200 px-6 py-2 text-lg text-black disabled:cursor-not-allowed disabled:opacity-40 md:my-10 md:py-3 md:text-xl">SUBMIT</button>}
+          {!submitted && <button type="button" disabled={isAsterismDrawing ? drawnAsterismStarIds.length === 0 : isNeighbourQuestion ? selectedAnswers.length === 0 : !selectedAnswer} onClick={submit} className={`app-button mx-auto mt-auto w-full max-w-72 rounded-full bg-yellow-200 px-6 py-2 text-lg text-black disabled:cursor-not-allowed disabled:opacity-40 md:py-3 md:text-xl ${isNeighbourQuestion ? 'mb-1 md:mb-10' : 'mb-1 md:my-10'}`}>SUBMIT</button>}
           {submitted && (
             <div className="mt-auto -mx-4 -mb-3 rounded-t-[2rem] bg-[#151515] px-4 py-4 text-center md:-mx-9 md:-mb-7 md:px-8 md:py-9">
               <div className="mx-auto mb-3 h-2 w-18 rounded-full bg-white/50 md:mb-7" />

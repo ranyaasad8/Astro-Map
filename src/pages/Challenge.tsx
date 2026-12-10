@@ -41,6 +41,9 @@ function Challenge({ onExit }: { onExit: () => void }) {
   const question = questions[index]
   const isAsterismDrawing = question.type === 'asterism-drawing'
   const isNeighbourQuestion = question.type === 'constellation-neighbours'
+  const mobileChallengeRows = isNeighbourQuestion
+    ? 'grid-rows-[minmax(0,38%)_minmax(0,62%)] sm:grid-rows-[minmax(0,44%)_minmax(0,56%)]'
+    : 'grid-rows-[minmax(0,42%)_minmax(0,58%)] sm:grid-rows-[minmax(0,48%)_minmax(0,52%)]'
   const needsMapSelection = question.type === 'star-location' || question.type === 'constellation-location' || isAsterismDrawing
   const revealStarId = question.type === 'constellation-location'
     ? constellationAnchor(question.targetId)?.id
@@ -151,19 +154,19 @@ function Challenge({ onExit }: { onExit: () => void }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#202020] text-white">
+    <div className="h-[100dvh] overflow-hidden bg-[#202020] text-white">
       <Navbar challengeMode soundEffectsEnabled={soundEffectsEnabled} onToggleSoundEffects={() => setSoundEffectsEnabled((enabled) => !enabled)} />
-      <main className="grid h-[calc(100dvh-60px)] grid-cols-1 grid-rows-[minmax(0,54%)_minmax(0,46%)] overflow-hidden md:h-[calc(100vh-76px)] md:grid-cols-[minmax(280px,29%)_1fr] md:grid-rows-1">
-        <aside className="relative order-2 flex min-h-0 flex-col overflow-hidden bg-[#202020] px-4 py-3 md:order-1 md:px-9 md:py-7">
-          <button type="button" aria-label="Exit challenge" onClick={() => { setIsExitPanelClosing(false); setConfirmExit(true) }} className="app-button ml-auto grid size-11 place-items-center rounded-xl bg-white/15 text-white DMSans-font md:size-13 md:rounded-2xl"><X size={28} /></button>
-          <div className="DMSans-font mt-3 rounded-[1.5rem] bg-black/25 px-4 py-4 text-center text-lg leading-relaxed md:mt-10 md:px-6 md:py-12 md:text-2xl">
+      <main className={`grid h-[calc(100dvh-68px)] grid-cols-1 ${mobileChallengeRows} overflow-hidden md:h-[calc(100vh-76px)] md:grid-cols-[minmax(280px,29%)_1fr] md:grid-rows-1`}>
+        <aside className="relative order-2 flex min-h-0 flex-col overflow-hidden bg-[#202020] px-3 py-2 sm:px-4 sm:py-3 md:order-1 md:px-9 md:py-7">
+          <button type="button" aria-label="Exit challenge" onClick={() => { setIsExitPanelClosing(false); setConfirmExit(true) }} className="app-button ml-auto grid size-9 place-items-center rounded-xl bg-white/15 text-white DMSans-font sm:size-11 md:size-13 md:rounded-2xl"><X size={24} className="md:size-7" /></button>
+          <div className="DMSans-font mt-2 rounded-[1.5rem] bg-black/25 px-3 py-2 text-center text-base leading-snug sm:mt-3 sm:px-4 sm:py-4 sm:text-lg md:mt-10 md:px-6 md:py-12 md:text-2xl">
             {question.prompt}
-            {question.type === 'constellation-location' && <p className="mt-2 text-xs text-white/55 DMSans-font md:mt-5 md:text-sm">Select any star in the constellation to submit.</p>}
-            {isNeighbourQuestion && <p className="mt-2 text-xs text-white/55 DMSans-font md:mt-5 md:text-sm">Select every constellation that neighbours it.</p>}
-            {isAsterismDrawing && <p className="mt-2 text-xs text-white/55 DMSans-font md:mt-5 md:text-sm">Select every star in the pattern, then submit.</p>}
+            {question.type === 'constellation-location' && <p className="mt-1 text-[10px] text-white/55 DMSans-font sm:mt-2 sm:text-xs md:mt-5 md:text-sm">Select any star in the constellation to submit.</p>}
+            {isNeighbourQuestion && <p className="mt-1 text-[10px] text-white/55 DMSans-font sm:mt-2 sm:text-xs md:mt-5 md:text-sm">Select every constellation that neighbours it.</p>}
+            {isAsterismDrawing && <p className="mt-1 text-[10px] text-white/55 DMSans-font sm:mt-2 sm:text-xs md:mt-5 md:text-sm">Select every star in the pattern, then submit.</p>}
           </div>
           {!submitted && question.options && (
-            <div className="mt-3 grid grid-cols-2 gap-2 md:mt-5 md:grid-cols-1">
+            <div className="mt-2 grid grid-cols-2 gap-1 sm:mt-3 sm:gap-2 md:mt-5 md:grid-cols-1">
               {question.options.map((option) => {
                 const selected = isNeighbourQuestion ? selectedAnswers.includes(option) : selectedAnswer === option
                 return <button key={option} type="button" aria-pressed={selected} onClick={() => {
@@ -172,11 +175,11 @@ function Challenge({ onExit }: { onExit: () => void }) {
                     return
                   }
                   setSelectedAnswer(option)
-                }} className={`app-button DMSans-font rounded-xl px-3 py-2 text-left text-sm md:px-4 md:text-base ${selected ? 'bg-teal-200 text-black' : 'bg-white/10'}`}>{option}</button>
+                }} className={`app-button DMSans-font rounded-xl px-2 py-1.5 text-left text-xs leading-tight sm:px-3 sm:py-2 sm:text-sm md:px-4 md:text-base ${selected ? 'bg-teal-200 text-black' : 'bg-white/10'}`}>{option}</button>
               })}
             </div>
           )}
-          {!submitted && <button type="button" disabled={isAsterismDrawing ? drawnAsterismStarIds.length === 0 : isNeighbourQuestion ? selectedAnswers.length === 0 : !selectedAnswer} onClick={submit} className={`app-button mx-auto mt-auto w-full max-w-72 rounded-full bg-yellow-200 px-6 py-2 text-lg text-black disabled:cursor-not-allowed disabled:opacity-40 md:py-3 md:text-xl ${isNeighbourQuestion ? 'mb-1 md:mb-10' : 'mb-1 md:my-10'}`}>SUBMIT</button>}
+          {!submitted && <button type="button" disabled={isAsterismDrawing ? drawnAsterismStarIds.length === 0 : isNeighbourQuestion ? selectedAnswers.length === 0 : !selectedAnswer} onClick={submit} className={`app-button mx-auto mt-auto w-full max-w-64 rounded-full bg-yellow-200 px-4 py-1.5 text-base text-black disabled:cursor-not-allowed disabled:opacity-40 sm:max-w-72 sm:px-6 sm:py-2 sm:text-lg md:max-w-72 md:py-3 md:text-xl ${isNeighbourQuestion ? 'mb-1 md:mb-10' : 'mb-1 md:my-10'}`}>SUBMIT</button>}
           {submitted && (
             <div className="mt-auto -mx-4 -mb-3 rounded-t-[2rem] bg-[#151515] px-4 py-4 text-center md:-mx-9 md:-mb-7 md:px-8 md:py-9">
               <div className="mx-auto mb-3 h-2 w-18 rounded-full bg-white/50 md:mb-7" />
@@ -196,7 +199,7 @@ function Challenge({ onExit }: { onExit: () => void }) {
           )}
         </aside>
         
-        <section className="relative order-1 min-w-0 bg-black p-3 md:order-2 md:p-7">
+        <section className="relative order-1 min-w-0 bg-black p-2 sm:p-3 md:order-2 md:p-7">
          
           <div className="relative h-full overflow-hidden rounded-[1.5rem] border-1 border-red-500">
             <StarMap

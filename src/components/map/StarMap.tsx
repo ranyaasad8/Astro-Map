@@ -298,6 +298,10 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
       let lastX = 0
       let lastY = 0
       let suppressTap = false
+      const touchPointers = new Map<number, { x: number; y: number }>()
+      let pinchStartDistance = 0
+      let pinchStartFieldOfView = fieldOfView
+      let pinching = false
 
       const renderedStars: RenderedStar[] = (stars as Star[]).map((star) => {
         const { radius, alpha, glowAlpha } = starAppearance(star.magnitude, star.absoluteMagnitude)
@@ -317,8 +321,9 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
         if (radius < 2.25) graphic.hitArea = new Circle(0, 0, Math.max(radius * 2.15, radius + 3.25))
         graphic.on('pointertap', () => {
           if (!suppressTap) {
-            selectedStarIdRef.current = star.id
-            setSelectedStar(star.name ?? star.designation ?? star.id)
+            const wasSelected = selectedStarIdRef.current === star.id
+            selectedStarIdRef.current = wasSelected ? null : star.id
+            setSelectedStar(wasSelected ? null : star.name ?? star.designation ?? star.id)
             onStarSelected?.(star)
             redrawRef.current?.()
           }
@@ -543,6 +548,21 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
       }
 
       const handleDown = (event: PointerEvent) => {
+        if (event.pointerType === 'touch') {
+          touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+          canvas.setPointerCapture(event.pointerId)
+
+          if (touchPointers.size === 2) {
+            const [first, second] = [...touchPointers.values()]
+            pinchStartDistance = Math.hypot(first.x - second.x, first.y - second.y)
+            pinchStartFieldOfView = fieldOfView
+            pinching = true
+            dragging = false
+            suppressTap = true
+            return
+          }
+        }
+
         dragging = true
         dragDistance = 0
         lastX = event.clientX
@@ -551,6 +571,23 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
       }
 
       const handleMove = (event: PointerEvent) => {
+        if (event.pointerType === 'touch') {
+          if (!touchPointers.has(event.pointerId)) return
+          touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+
+          if (touchPointers.size >= 2 && pinchStartDistance > 0) {
+            const [first, second] = [...touchPointers.values()]
+            const currentDistance = Math.hypot(first.x - second.x, first.y - second.y)
+            if (currentDistance > 0) {
+              fieldOfView = clampFieldOfView(pinchStartFieldOfView * (pinchStartDistance / currentDistance))
+              setFieldOfViewLabel(Math.round(fieldOfView))
+              redraw()
+            }
+            suppressTap = true
+            return
+          }
+        }
+
         if (!dragging) return
         const deltaX = event.clientX - lastX
         const deltaY = event.clientY - lastY
@@ -562,6 +599,31 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
       }
 
       const handleUp = (event: PointerEvent) => {
+        if (event.pointerType === 'touch') {
+          const wasPinching = pinching
+          touchPointers.delete(event.pointerId)
+          if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId)
+
+          if (touchPointers.size < 2) {
+            pinchStartDistance = 0
+            pinching = false
+          }
+
+          if (touchPointers.size === 1) {
+            const remainingPointer = [...touchPointers.values()][0]
+            dragging = true
+            dragDistance = 0
+            lastX = remainingPointer.x
+            lastY = remainingPointer.y
+          } else {
+            dragging = false
+          }
+
+          suppressTap = wasPinching || dragDistance > DRAG_THRESHOLD
+          if (touchPointers.size === 0) window.setTimeout(() => { suppressTap = false }, 0)
+          return
+        }
+
         if (!dragging) return
         dragging = false
         suppressTap = dragDistance > DRAG_THRESHOLD

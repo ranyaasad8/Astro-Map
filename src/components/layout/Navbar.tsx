@@ -20,13 +20,15 @@ function Navbar({ onBeginChallenge, onViewLanding, challengeMode = false, soundE
       
       {!challengeMode && (
         <>
-          {onViewLanding && <button type="button" onClick={onViewLanding} className="app-button order-1 shrink-0 rounded-full bg-yellow-200 px-4 py-2 text-sm text-black sm:px-5 sm:text-base">About</button>}
-          <button type="button" onClick={onBeginChallenge} className="app-button order-2 ml-auto shrink-0 rounded-full bg-yellow-200 px-4 py-2 text-sm text-black sm:order-3 sm:px-5 sm:text-base">
-            Begin Challenge
-          </button>
-          <div className="order-3 grid w-full grid-cols-2 gap-3 sm:absolute sm:left-1/2 sm:order-2 sm:flex sm:w-auto sm:-translate-x-1/2 sm:gap-5">
-          <ProgressBar label={`${progress?.learnedConstellations ?? 0}/${progress?.totalConstellations ?? 88} constellations learned`} value={progress?.learnedConstellations ?? 0} total={progress?.totalConstellations ?? 88} />
-          <ProgressBar label={`${progress?.learnedStars ?? 0}/${progress?.totalStars ?? 22} stars learned`} value={progress?.learnedStars ?? 0} total={progress?.totalStars ?? 22} />
+          <div className="order-2 ml-auto flex shrink-0 items-center gap-2">
+            {onViewLanding && <button type="button" onClick={onViewLanding} className="app-button rounded-full bg-yellow-200 px-4 py-2 text-sm text-black sm:px-5 sm:text-base">About</button>}
+            <button type="button" onClick={onBeginChallenge} className="app-button rounded-full bg-yellow-200 px-4 py-2 text-sm text-black sm:px-5 sm:text-base">
+              Begin Challenge
+            </button>
+          </div>
+          <div className="order-3 grid w-full grid-cols-2 gap-3 xl:absolute xl:left-1/2 xl:flex xl:w-auto xl:-translate-x-1/2 xl:gap-5">
+            <ProgressBar label={`${progress?.learnedConstellations ?? 0}/${progress?.totalConstellations ?? 88} constellations learned`} value={progress?.learnedConstellations ?? 0} total={progress?.totalConstellations ?? 88} />
+            <ProgressBar label={`${progress?.learnedStars ?? 0}/${progress?.totalStars ?? 22} stars learned`} value={progress?.learnedStars ?? 0} total={progress?.totalStars ?? 22} />
           </div>
         </>
       )}

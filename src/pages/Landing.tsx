@@ -58,9 +58,8 @@ function Landing({ onExploreMap, onBeginChallenge }: LandingProps) {
               <li> ● Asterism recognition and drawing</li>
             </ul>
           </div>
-          <div className="DMSans-font md:col-span-2 mx-auto max-w-3xl text-center text-sm leading-relaxed text-white/70 sm:text-base">
-           
-            <p className="text-left">The learning algorithm starts with familiar stars and constellations using a popularity ranking, then uses your answers to choose what comes next. Correct answers are reviewed less often as you gain confidence, and mistakes return sooner for extra practice. </p>
+          <div className="DMSans-font max-w-none text-left text-sm leading-relaxed text-white/70 sm:text-base">
+            <p>The learning algorithm starts with familiar stars and constellations using a popularity ranking, then uses your answers to choose what comes next. Correct answers are reviewed less often as you gain confidence, and mistakes return sooner for extra practice.</p>
           </div>
         </section>
 

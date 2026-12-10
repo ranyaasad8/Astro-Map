@@ -457,7 +457,7 @@ function StarMap({ compact = false, showControls = !compact, highlightStarId, hi
               }
             }
           }
-          constellationHighlightLayer.stroke({ color: 0xff3344, alpha: 0.95, width: 3 })
+          constellationHighlightLayer.stroke({ color: 0xfda4af, alpha: 0.95, width: 3 })
         }
       }
 
